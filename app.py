@@ -250,21 +250,31 @@ elif view_mode == "Manager View":
         backlog_df = tickets_merged[tickets_merged['status'].isin(['Open', 'In Progress', 'Escalated'])]
         
         # 1. Backlog by City
-        city_backlog = backlog_df['city'].value_counts().reset_index()
+        # Use dropna=False to see if we have tickets with missing city info (failed merge)
+        city_backlog = backlog_df['city'].value_counts(dropna=False).reset_index()
         city_backlog.columns = ['city', 'count']
         
-        fig_city_bk = px.bar(city_backlog, x='city', y='count', title="Ticket Backlog by City", color='city')
-        st.plotly_chart(fig_city_bk, use_container_width=True)
+        # Handle NaN/None in city column for cleaner visualization or debugging
+        city_backlog['city'] = city_backlog['city'].fillna('Unknown')
         
-        # 2. Drill Down: Select City to see Zones
-        st.write("Drill Down:")
-        sel_city_drill = st.selectbox("Select City for Zone Breakdown", options=city_backlog['city'].unique())
-        
-        if sel_city_drill:
-            zone_bk = backlog_df[backlog_df['city'] == sel_city_drill]['zone'].value_counts().reset_index()
-            zone_bk.columns = ['zone', 'count']
-            fig_zone_bk = px.bar(zone_bk, x='zone', y='count', title=f"Backlog in {sel_city_drill} by Zone")
-            st.plotly_chart(fig_zone_bk, use_container_width=True)
+        if not city_backlog.empty:
+            fig_city_bk = px.bar(city_backlog, x='city', y='count', title="Ticket Backlog by City", color='city')
+            st.plotly_chart(fig_city_bk, use_container_width=True)
+            
+            # 2. Drill Down: Select City to see Zones
+            st.write("Drill Down:")
+            # Filter out Unknown for drill down if desired, or keep it
+            drill_options = city_backlog[city_backlog['city'] != 'Unknown']['city'].unique()
+            sel_city_drill = st.selectbox("Select City for Zone Breakdown", options=drill_options)
+            
+            if sel_city_drill:
+                zone_bk = backlog_df[backlog_df['city'] == sel_city_drill]['zone'].value_counts().reset_index()
+                zone_bk.columns = ['zone', 'count']
+                fig_zone_bk = px.bar(zone_bk, x='zone', y='count', title=f"Backlog in {sel_city_drill} by Zone")
+                st.plotly_chart(fig_zone_bk, use_container_width=True)
+        else:
+            st.warning("No backlog data found for the current selection.")
+
         
     r3, r4 = st.columns(2)
     
