@@ -167,7 +167,7 @@ def generate_data():
         zone = f"Zone {random.randint(1, 8)}"
         city = random.choice(cities)
         o_date = fake.date_between(start_date=START_DATE, end_date=END_DATE)
-        start_time = datetime.combine(o_date, fake.time())
+        start_time = datetime.combine(o_date, fake.time_object())
         duration = random.randint(15, 300)
         end_time = start_time + timedelta(minutes=duration)
         o_type = random.choices(outage_types, weights=[0.25, 0.35, 0.20, 0.15, 0.05])[0]
